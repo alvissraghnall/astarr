@@ -1,148 +1,169 @@
-import React, { useEffect, useState } from 'react'
-import { MdOutlineFavoriteBorder } from "react-icons/md";
-import { AiOutlineShoppingCart, AiOutlineSearch } from "react-icons/ai";
-import { productItems } from "../assets/constants";
-import images from "../assets";
-import { getProducts } from '../services';
-import { Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { cartActions } from '../redux/cart';
-import { toast } from 'react-toastify';
-import { splitArrayIntoChunks } from '../util/split-array';
-
-interface ProductItem {
-    item: {
-        id: number,
-        img: string
-    }
-}
+import { useEffect, useState } from "react";
+import { FiShoppingCart, FiHeart, FiEye } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { ProductDTO } from "../api/api";
+import { api } from "../api/client";
+import { useAuth } from "../providers/auth.provider";
 
 interface ProductsProps {
     cat?: string;
     filters?: {
-        color: string,
-        size: string
-    },
-    sort?: string
+        color: string;
+        size: string;
+    };
+    sort?: string;
+    limit?: number;
 }
 
-const Item = ({ item }: ProductItem) => {
-
-    const dispatch = useDispatch();
-
-    const addToCart = () => {
-        dispatch(cartActions.addProduct(
-            item
-        ));
-
-        toast.success("Product successfully added to cart!");
-        // alert("Added to cart!");
-    }
-
-    return (
-        <div className="group flex-[1_0_100%] sm:flex-[1_0_50%] md:flex-[1_0_33%] flex items-center justify-center relative hover:-translate-y-1 hover:scale-100">
-            <div className="bg-white/95 absolute w-48 h-48 rounded-full opacity-0 group-hover:opacity-45 duration-300 ease-in transition-opacity">
-
-            </div>
-            <img
-                src={(images as any)["products"][item.img]}
-                alt={`Product Item ${item.id}`}
-                className='h-full max-w-full rounded-lg'
-            />
-
-            <div className="w-full h-full cursor-pointer flex items-center justify-center z-20 top-0 left-0 opacity-0 absolute transition-all ease-in-out duration-700 delay-100 bg-[#00000033] group-hover:opacity-100 rounded-lg">
-                <div className="items-center m-3 w-10 rounded-[50%] flex justify-center transition-all duration-700 ease-in-out bg-white/95 h-10 hover:bg-[#e9f5f5] hover:scale-[1.1] cursor-pointer" onClick={addToCart}>
-                    <AiOutlineShoppingCart />
-                </div>
-                <Link to={`/product/${item.id}`} className="items-center m-3 w-10 rounded-[50%] flex justify-center transition-all duration-700 ease-in-out bg-white/95 h-10 hover:bg-[#e9f5f5] hover:scale-[1.1] cursor-pointer">
-                    <div>
-                        <AiOutlineSearch />
-                    </div>
-                </Link>
-                <div className="items-center m-3 w-10 rounded-[50%] flex justify-center transition-all duration-700 ease-in-out bg-white/95 h-10 hover:bg-[#e9f5f5] hover:scale-[1.1] cursor-pointer">
-                    <MdOutlineFavoriteBorder />
-                </div>
-            </div>
-        </div>
-    )
-}
-
-const getSortedProducts = (products: any[], sort?: string) => products.sort(
-    (a: any, b: any) => 
+const getSortedProducts = (products: ProductDTO[], sort?: string) => {
+    const sorted = [...products];
+    return sorted.sort((a, b) =>
         sort === "newest"
-            ? a.createdAt - b.createdAt
+            ? new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
             : sort === "asc"
                 ? a.price - b.price
                 : b.price - a.price
     );
+};
 
-    const getFilteredProducts = (products: ProductItem["item"][], filters?: ProductsProps["filters"]) => {
-        if (!filters) {
-            return products;
-        }
-    
-        const filtered = products.filter(prod =>
-            Object.entries(filters).every(([key, value]) =>
-                (prod as unknown as { [s: string]: string })[key].includes(value)
-            )
-        );
-    
-        console.log(filtered);
-        return filtered;
-    };
-const Products = ({ cat, filters, sort }: ProductsProps) => {
-    console.log(cat, filters, sort);
+const getFilteredProducts = (products: ProductDTO[], filters?: ProductsProps["filters"]) => {
+    if (!filters || (!filters.color && !filters.size)) return products;
+    return products.filter(prod => {
+        const matchColor = !filters.color || (prod.colors && prod.colors.some(c => c.toLowerCase().includes(filters.color.toLowerCase())));
+        const matchSize = !filters.size || (prod.sizes && prod.sizes.some(s => s.toLowerCase() === filters.size.toLowerCase()));
+        return matchColor && matchSize;
+    });
+};
 
-    const [products, setProducts] = useState(productItems);
-    // console.log(products);
+const Products = ({ cat, filters, sort, limit }: ProductsProps) => {
+    const [products, setProducts] = useState<ProductDTO[]>([]);
+    const [loading, setLoading] = useState(true);
+    const auth = useAuth();
 
     useEffect(() => {
-        try {
-            getProducts(cat);
-        } catch (error) {
-            console.error(error);
-        }
-        console.log("in products useeffect.");
-
+        const fetchProducts = async () => {
+            try {
+                setLoading(true);
+                const data = await api.api.productControllerGetProducts({
+                    new: false,
+                    category: cat ?? "",
+                });
+                setProducts(data);
+            } catch (error) {
+                console.error("Failed to fetch products:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchProducts();
     }, [cat]);
 
-    const filteredProducts = getFilteredProducts(products, filters);
+    const handleAddToCart = async (product: ProductDTO) => {
+        if (!auth?.user) {
+            toast.error("Please login to add items to your cart.");
+            return;
+        }
+        try {
+            await api.api.cartControllerAddProductToCart({
+                productId: product.id,
+                quantity: 1,
+            });
+            toast.success(`${product.title} added to cart!`);
+        } catch (error) {
+            toast.error("Failed to add product to cart.");
+            console.error(error);
+        }
+    };
 
-    const sortedProducts = getSortedProducts(products, sort)
-    const splitProducts = splitArrayIntoChunks(products, 3);
+    const filteredProducts = getFilteredProducts(products, filters);
+    const sortedProducts = getSortedProducts(filteredProducts, sort);
+    const displayProducts = limit ? sortedProducts.slice(0, limit) : sortedProducts;
+
+    if (loading) {
+        return (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="animate-pulse">
+                        <div className="bg-gray-200 rounded-2xl aspect-square mb-3" />
+                        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2" />
+                        <div className="h-3 bg-gray-200 rounded w-1/2" />
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
+    if (displayProducts.length === 0) {
+        return (
+            <div className="text-center py-16">
+                <p className="text-gray-500 text-lg">No products found</p>
+                <Link to="/" className="text-gray-900 underline mt-2 inline-block">Browse all products</Link>
+            </div>
+        );
+    }
 
     return (
-        <div className='grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-4'>
-            {
-                splitProducts.map(productsChunk => (
-                    <div className="grid gap-4">
-                        {
-                            productsChunk.map(prod => (
-                                <Item
-                                    key={prod.id}
-                                    item={prod}
-                                />
-                            ))
-                        }
-                    </div>
-                ))
-            }
-            {
-                /**cat
-                    ? filteredProducts.map((item: any) => (
-                        <Item
-                            key={item.id}
-                            item={item}
-                        />))
-                    : productItems.map(item => (
-                        <Item
-                            key={item.id}
-                            item={item}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {displayProducts.map(product => (
+                <div key={product.id} className="group relative bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl transition-all duration-300">
+                    <Link to={`/product/${product.id}`} className="block aspect-square overflow-hidden bg-gray-50">
+                        <img
+                            src={product.image}
+                            alt={product.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                    )) */
-            }
+                        {product.discountIsActive && product.discountPercentage > 0 && (
+                            <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                                -{product.discountPercentage}%
+                            </span>
+                        )}
+                    </Link>
+                    <div className="p-3 md:p-4">
+                        <Link to={`/product/${product.id}`}>
+                            <h3 className="text-sm md:text-base font-medium text-gray-900 truncate group-hover:text-gray-600 transition-colors">
+                                {product.title}
+                            </h3>
+                        </Link>
+                        <div className="flex items-center justify-between mt-2">
+                            <div className="flex items-center gap-1.5">
+                                {product.discountIsActive && product.discountPercentage > 0 ? (
+                                    <>
+                                        <span className="text-sm md:text-base font-bold text-gray-900">
+                                            ${(product.price * (1 - product.discountPercentage / 100)).toFixed(2)}
+                                        </span>
+                                        <span className="text-xs text-gray-400 line-through">
+                                            ${product.price.toFixed(2)}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span className="text-sm md:text-base font-bold text-gray-900">
+                                        ${product.price.toFixed(2)}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <button
+                                    onClick={() => handleAddToCart(product)}
+                                    className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all"
+                                    title="Add to cart"
+                                >
+                                    <FiShoppingCart className="w-4 h-4" />
+                                </button>
+                                <Link
+                                    to={`/product/${product.id}`}
+                                    className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all"
+                                    title="View details"
+                                >
+                                    <FiEye className="w-4 h-4" />
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            ))}
         </div>
-    )
-}
+    );
+};
 
 export default Products;

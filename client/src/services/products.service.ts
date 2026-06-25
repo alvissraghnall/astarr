@@ -1,21 +1,25 @@
-import axios from "axios"
-import { apiUrl, PUBLIC_REQ } from "."
+import { api } from "../api/client";
+import { ProductDTO } from "../api/api";
 
-export const getProducts = async (cat?: string) => {
+export const getProducts = async (cat?: string): Promise<ProductDTO[]> => {
     try {
-        const products = axios.get(cat 
-            ? `${apiUrl}/product?categories=${cat}`
-            : `${apiUrl}/product`);
-        console.log(products);;
-
-        return (await products).data;
-        
+        const products = await api.api.productControllerGetProducts({
+            new: false,
+            category: cat ?? "",
+        });
+        return products;
     } catch (error) {
         console.error(error);
+        return [];
     }
 }
 
-export const getProduct = async (id: string) => {
-    const res = PUBLIC_REQ.get(`/product/${id}`);
-    return (await res).data;
+export const getProduct = async (id: string): Promise<ProductDTO | null> => {
+    try {
+        const product = await api.api.productControllerGetProduct(id);
+        return product;
+    } catch (error) {
+        console.error(error);
+        return null;
+    }
 }

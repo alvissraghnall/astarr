@@ -1,133 +1,125 @@
 import { useState, FormEvent } from 'react';
-import { validators } from '../util/form-validators';
-import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
+import { Link, useNavigate } from 'react-router-dom';
+import { FiMail, FiLock, FiEye, FiEyeOff } from 'react-icons/fi';
+import { api } from '../api/client';
+import { useAuth } from '../providers/auth.provider';
+import { toast } from 'react-toastify';
 
 const Login = () => {
-  const [passwordShow, setPasswordShow] = useState(false);
-  const [loading, setLoading] = useState(false);
-  
-  const [formData, setFormData] = useState({
-    username: {
-        touched: false,
-        error: true,
-        value: ''
-    },
-    password: {
-        touched: false,
-        error: true,
-        value: ''
-    },
-  });
-  type FormState = typeof formData;
+    const [showPassword, setShowPassword] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [formData, setFormData] = useState({
+        username: '',
+        password: '',
+    });
+    const navigate = useNavigate();
+    const auth = useAuth();
 
-  const setFieldValue = (field: string, value?: string | null, blur?: boolean | null) => setFormData(prevState => {
-    console.log(value, blur, );
-    return {
-      ...prevState,
-      [field]: {
-        // ...prevState[field as keyof FormState],
-        value: value ?? prevState[field as keyof FormState]["value"],
-        touched: blur ?? prevState[field as keyof FormState]["touched"],
-        error: !validators.name(value ?? prevState[field as keyof FormState]["value"]) ? true : false
-      }
-    }
-  });
+    const handleSubmit = async (ev: FormEvent<HTMLFormElement>) => {
+        ev.preventDefault();
 
-  const handleInputChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = ev.target;
-    setFieldValue(name, value, false);
-    console.log(formData);
-  }
+        if (!formData.username || !formData.password) {
+            toast.error('Please fill in all fields');
+            return;
+        }
 
-  const handleSubmit = (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    console.log(formData);
-  }
+        setLoading(true);
+        try {
+            await api.api.authControllerLogin({
+                username: formData.username,
+                password: formData.password,
+            });
 
-  const handleBlur = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    const { name } = ev.target;
-    setFieldValue(name, null, true);
-  }
-    
-  return (
-    <div className="min-h-screen bg-gray-100 py-6 flex flex-col justify-center sm:py-12">
-      <div className="relative py-3 sm:max-w-xl sm:mx-auto md:min-w-[28rem]">
-        <div
-          className="absolute inset-0 bg-gradient-to-r from-blue-300 to-blue-600 shadow-lg transform -skew-y-6 sm:skew-y-0 sm:-rotate-6 sm:rounded-3xl">
+            const userData = await auth?.whoami();
+            if (userData && auth) {
+                auth.login(userData);
+            }
+            toast.success('Welcome back!');
+            navigate('/');
+        } catch (error) {
+            console.error(error);
+            toast.error('Invalid username or password');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
+            <div className="w-full max-w-md">
+                <div className="text-center mb-8">
+                    <h1 className="text-3xl font-bold text-gray-900">Welcome back</h1>
+                    <p className="text-gray-500 mt-2">Sign in to your account</p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 p-8 shadow-sm">
+                    <div className="space-y-5">
+                        <div>
+                            <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Username or Email
+                            </label>
+                            <div className="relative">
+                                <FiMail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                                <input
+                                    id="username"
+                                    name="username"
+                                    type="text"
+                                    value={formData.username}
+                                    onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+                                    disabled={loading}
+                                    className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all disabled:opacity-50"
+                                    placeholder="your@email.com"
+                                    autoComplete="username"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Password
+                            </label>
+                            <div className="relative">
+                                <FiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                                <input
+                                    id="password"
+                                    name="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    value={formData.password}
+                                    onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                                    disabled={loading}
+                                    className="w-full pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all disabled:opacity-50"
+                                    placeholder="••••••••"
+                                    autoComplete="current-password"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                >
+                                    {showPassword ? <FiEyeOff className="w-4 h-4" /> : <FiEye className="w-4 h-4" />}
+                                </button>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full py-2.5 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 focus:ring-4 focus:ring-gray-300 transition-all disabled:opacity-50"
+                        >
+                            {loading ? 'Signing in...' : 'Sign In'}
+                        </button>
+                    </div>
+
+                    <p className="text-center text-sm text-gray-500 mt-6">
+                        Don't have an account?{' '}
+                        <Link to="/register" className="text-gray-900 font-medium hover:underline">
+                            Create one
+                        </Link>
+                    </p>
+                </form>
+            </div>
         </div>
-        <div className="relative px-4 py-10 bg-white shadow-lg sm:rounded-3xl sm:p-20">
-          <div className="max-w-md mx-auto">
-            
-            <h1 className="text-gray-800 font-bold text-2xl mb-1">Hello Again!</h1>
-            <p className="text-sm font-normal text-gray-600 mb-7">Welcome Back</p>
-            {/* <div>
-              <h1 className="text-2xl font-semibold capitalize">sign in</h1>
-            </div> */}
-            <form className="divide-y divide-gray-200" onSubmit={handleSubmit}>
-              <div className="py-8 text-base leading-6 space-y-4 text-gray-700 sm:text-lg sm:leading-7">
-                <div className="relative mt-3">
-                  <input 
-                    autoComplete="off" 
-                    name="username" 
-                    type="text"
-                    className={`peer placeholder-transparent h-10 w-full border-b-2 border-gray-300 text-gray-900 focus:outline-none ${!formData.username.error && 'border-green-500 text-green-900 text-sm focus:ring-green-500 focus:border-green-500 block dark:bg-green-100 dark:border-green-400'} ${formData.username.error && formData.username.touched && 'border-red-500 text-sm focus:ring-red-500 focus:border-red-500 block dark:bg-red-100 dark:border-red-400'}`}
-                    placeholder="Email Address or username" 
-                    value={formData.username.value}
-                    onChange={handleInputChange}
-                    onBlur={handleBlur}
-                  />
-                  <label 
-                    htmlFor="email" 
-                    className={`absolute left-0 -top-3.5 text-gray-600 text-sm peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-440 peer-placeholder-shown:top-2 transition-all peer-focus:-top-3.5 peer-focus:text-gray-600 peer-focus:text-sm ${formData.username.error && formData.username.touched && 'text-red-700'}`}
-                  >
-                    Email or Username
-                  </label>
-                  {(formData.username.touched && !validators.name(formData.username.value)) && <div className="text-red-600 my-1 text-sm">
-                    Name must have at least 3 characters.
-                  </div>}
-                </div>
-                <div className="relative mt-3">
-                  <input 
-                    autoComplete="off" 
-                    name="password" 
-                    type={passwordShow ? "text" : "password" }
-                    className={`peer placeholder-transparent h-10 w-full border-b-2 border-gray-300 text-gray-900 focus:outline-none ${!formData.password.error && 'border-green-500 text-green-900 text-sm focus:ring-green-500 focus:border-green-500 block dark:bg-green-100 dark:border-green-400'} ${formData.password.error && formData.password.touched && 'border-red-500 text-sm focus:ring-red-500 focus:border-red-500 block dark:bg-red-100 dark:border-red-400'}`}
-                    placeholder="Password"
-                    value={formData.password.value}
-                    onChange={handleInputChange}
-                    onBlur={handleBlur}
-                  />
-                  <div className={`h-6 w-6 p-1 absolute right-0 5 cursor-pointer top-2.5 ${formData.password.touched && !validators.password(formData.password.value) && 'top-1.5'}`} onClick={() => setPasswordShow(!passwordShow)}>
-                    {
-                      passwordShow ? <AiOutlineEyeInvisible /> : <AiOutlineEye />
-                    }
-                  </div>
-                  <label 
-                    htmlFor="password" 
-                    className={`absolute left-0 -top-3.5 text-gray-600 text-sm peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-440 peer-placeholder-shown:top-2 transition-all peer-focus:-top-3.5 peer-focus:text-gray-600 peer-focus:text-sm ${formData.password.error && formData.password.touched && 'text-red-700'}`}
-                  >
-                    Password
-                  </label>
-                  {(formData.password.touched && !validators.password(formData.password.value)) && <div className="text-red-600 my-1 text-sm">
-                    Password must have at least 8 characters.
-                  </div>}
-                </div>
-                <div className="relative mt-5">
-                  <button 
-                    type="submit"
-                    className="outline-none border-none bg-gradient-to-br to-blue-600 from-blue-300 text-white rounded-lg p-2"
-                    disabled={Object.values(formData).some(el => el.error === true)}
-                  >
-                    Submit
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
+    );
+};
 
 export default Login;

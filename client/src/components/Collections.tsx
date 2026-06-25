@@ -1,84 +1,43 @@
-import React from "react";
 import images from "../assets";
 import { collectionItems } from "../assets/constants";
-
-import {
-    Swiper, SwiperSlide
-} from "swiper/react";
-import 'swiper/swiper-bundle.css';
-
-import { FreeMode } from "swiper";
 import { Link } from "react-router-dom";
 
-interface ItemProps {
-    item: {
-        id: number,
-        img: string,
-        title: string,
-        cat: string
-    }
-}
-
-const Item = ({ item }: ItemProps) => {
-    return ( 
-        <div className="flex-1 m-1 h-[70vh] relative">
-            <Link to={`/products/${item.cat}`}>
-            
-            <img 
-                className="w-full h-full object-cover" 
-                alt={item.title} 
-                src={(images as any)["collections"][item.img]}
-                />
-
-            <div className="absolute w-full mt-11 h-full top-0 left-0 flex items-center justify-center flex-col">
-
-                {/* info */}
-                <h1 className="text-white text-4xl uppercase mb-5">
-                    { item.title }
-                </h1>
-
-                <button className="p-2.5 border-none bg-white/95 cursor-pointer uppercase text-red-700 hover:text-white border border-red-700 hover:bg-red-800 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm px-5 text-center mr-2 mb-2 dark:border-red-500 dark:text-red-500 dark:hover:text-white dark:hover:bg-red-600 dark:focus:ring-red-900">
-                    shop now
-                </button>
-            </div>
-            </Link>≥
-        </div>
-    );
-
-}
-
-
 const Collections = () => {
+    if (collectionItems.length === 0) return null;
 
     return (
-        <div className="flex mt-5 md:p-5 justify-between flex-row p-0">
-            <Swiper
-                spaceBetween={50}
-                slidesPerView={2}
-                onSlideChange={() => console.log('slide change')}
-                onSwiper={(swiper) => console.log(swiper)}
-                freeMode
-                centeredSlides
-                centeredSlidesBounds
-                modules={[FreeMode]}
-            >
-                { collectionItems.map(item => (
-                    
-                    <SwiperSlide 
+        <section className="py-12 md:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+            <div className="text-center mb-10">
+                <span className="text-xs font-semibold tracking-widest text-gray-500 uppercase">Collections</span>
+                <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mt-2">Shop by Category</h2>
+                <p className="text-gray-500 mt-2 max-w-md mx-auto">Find exactly what you're looking for</p>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {collectionItems.map(item => (
+                    <Link
                         key={item.id}
-                        style={{ width: '25%', height: 'auto' }}
-                        className="shadow-lg animate-slideright"
+                        to={`/products/${item.cat}`}
+                        className="group relative overflow-hidden rounded-2xl bg-gray-100 aspect-[3/4]"
                     >
-                        <Item
-                            item={item}
+                        <img
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                            alt={item.title}
+                            src={(images as any)["collections"][item.img]}
                         />
-                    </SwiperSlide>
-                    
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                        <div className="absolute bottom-0 left-0 right-0 p-4 md:p-6">
+                            <h3 className="text-white text-lg md:text-xl font-bold capitalize mb-1">
+                                {item.title}
+                            </h3>
+                            <span className="text-white/80 text-sm font-medium inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                Shop Now →
+                            </span>
+                        </div>
+                    </Link>
                 ))}
-            </Swiper>
-
-        </div>
-    )
-}
+            </div>
+        </section>
+    );
+};
 
 export default Collections;

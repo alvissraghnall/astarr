@@ -2,11 +2,13 @@ import React from "react";
 import { Home, Product, Cart, Login, Register, ProductList } from "./pages";
 
 import { Navigate, Route, Routes,  } from 'react-router-dom';
+import { useAuth } from "./providers/auth.provider";
 import { Announcement, Footer, NavBar, OurNewsletter } from "./components";
 
 
 const App = () => {
-  const user = false;
+  const auth = useAuth();
+  const user = auth?.user;
   return (
     <>
       <Announcement />
