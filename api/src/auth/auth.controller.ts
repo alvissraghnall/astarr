@@ -20,19 +20,42 @@ export class AuthController {
     @Public()
     @Post("login")
     @HttpCode(HttpStatus.OK)
-    async login (@Body() user: UserLoginPayload) {
+    async login (
+        @Body() user: UserLoginPayload,
+        @Request() req,
+        // set cookie via response passthrough
+    ) {
         console.log(user);
-        return this.authService.login(user, {
+        const tokenObj = await this.authService.login(user, {
             algorithm: "RS256",
             privateKey: await this.jwtKeyService.getPrivKey(),
             expiresIn: "10d"
         });
+
+        // set cookie on response
+        try {
+            const res = req.res;
+            const cookieOptions = {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'lax',
+                path: '/',
+                maxAge: 10 * 24 * 60 * 60 * 1000 // 10 days
+            } as any;
+            res.cookie('auth_token', tokenObj.access_token, cookieOptions);
+        } catch (e) {
+            // if setting cookie fails, continue returning token in body
+            console.warn('Failed to set cookie for login', e);
+        }
+
+        return { status: 'ok' };
     }
 
     
     @Public()
     @UseInterceptors(UserInterceptor)
     @Post("create")
+    @ApiOkResponse({ type: UserDTO })
     async create (@Body() createUser: UserDTO) {
         
         return this.authService.register(createUser);
@@ -42,13 +65,7 @@ export class AuthController {
     @UseInterceptors(UserInterceptor)
     @ApiOkResponse({
         description: 'Return current user',
-        content: {
-            'application/json': {
-                schema: {
-                  type: 'object',
-                },
-            },
-        }
+        type: UserDTO,
     })
     @ApiUnauthorizedResponse({
         description: 'User unauthorized',
@@ -57,5 +74,19 @@ export class AuthController {
         @CurrentUser() currUser: User
     ): Promise<UserDTO> {
         return currUser;
+    }
+
+    @Post("logout")
+    @HttpCode(HttpStatus.OK)
+    async logout (
+        @Request() req,
+    ) {
+        try {
+            const res = req.res;
+            res.clearCookie('auth_token', { path: '/' });
+        } catch (e) {
+            console.warn('Failed to clear cookie for logout', e);
+        }
+        return { status: 'ok' };
     }
 }

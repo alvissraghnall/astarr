@@ -16,9 +16,9 @@ import { ReviewModule } from './review/review.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: ['.env.local', '.env.production'],
+      envFilePath: ['.env', '.env.local', '.env.production'],
     }), 
-    MongooseModule.forRoot(process.env.MONGO_URI),
+    ...(process.env.GENERATE_OPENAPI === 'true' ? [] : [MongooseModule.forRoot(process.env.MONGO_URI)]),
     UserModule,
     ProductModule,
     CartModule, 

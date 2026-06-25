@@ -6,15 +6,20 @@ import Stripe from "stripe";
 @Injectable()
 export class StripeService {
 
-  private stripe: Stripe;
+  private stripe: Stripe | null;
 
-  constructor () {
+  constructor() {
+    if (process.env.GENERATE_OPENAPI === 'true') {
+      this.stripe = null;
+      return;
+    }
+
     this.stripe = new Stripe(process.env.STRIPE_KEY, {
       apiVersion: "2022-11-15"
     });
   }
 
-  async createPayment (createPaymentDto: CreatePaymentDto): Promise<Stripe.Response<Stripe.Charge>> {
+  async createPayment(createPaymentDto: CreatePaymentDto): Promise<Stripe.Response<Stripe.Charge>> {
     return await this.stripe.charges.create({
       source: createPaymentDto.tokenId,
       amount: createPaymentDto.amount,

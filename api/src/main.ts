@@ -20,7 +20,7 @@ async function bootstrap() {
   console.timeLog("boot");
   const reflector = app.get(Reflector);
   console.timeLog("boot");
-  app.enableCors();
+  app.enableCors({ origin: true, credentials: true });
   console.timeLog("boot");
   app.setGlobalPrefix("/api/v1");
   console.timeLog("boot");

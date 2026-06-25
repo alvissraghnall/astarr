@@ -12,12 +12,12 @@ export class OrderDTO {
 
     @ValidateNested({ each: true })
     @Type(() => CartObjectDTO)
-    @ApiProperty()
-    products: CartObject[]
+    @ApiProperty({ type: [CartObjectDTO] })
+    products: CartObjectDTO[]
 
     @IsMongoId()
-    @ApiProperty()
-    userId: User | Types.ObjectId | string;
+    @ApiProperty({ type: String })
+    userId: string | Types.ObjectId | User;
 
     @IsNumber()
     @ApiProperty()

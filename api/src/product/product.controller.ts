@@ -6,7 +6,7 @@ import { RoleGuard } from '../auth/guard/role.guard';
 import { Role as UserRole } from "../user/user-role";
 import { ProductDTO } from './product.dto';
 import { ProductService } from './product.service';
-import { ApiNoContentResponse } from '@nestjs/swagger';
+import { ApiNoContentResponse, ApiOkResponse } from '@nestjs/swagger';
 import { ClassTransformInterceptor } from '@/common/interceptor/class-transform.interceptor';
 
 
@@ -33,6 +33,7 @@ export class ProductController {
     @Get(":id")
     @Public()
     @HttpCode(HttpStatus.OK)
+    @ApiOkResponse({ type: ProductDTO })
     @UseInterceptors(new ClassTransformInterceptor(ProductDTO))
     async getProduct (@Param("id") id: string) {
         const prod = await this.productService.getProduct(id);
@@ -44,6 +45,7 @@ export class ProductController {
 
     @Get("")
     @Public()
+    @ApiOkResponse({ type: ProductDTO, isArray: true })
     @UseInterceptors(new ClassTransformInterceptor(ProductDTO))
     @HttpCode(HttpStatus.OK)
     async getProducts (@Query("new") isNew?: boolean, @Query("category") category?: string) {

@@ -7,6 +7,10 @@ import { JwtKeyService } from "../jwt-keys";
 import * as fs from "fs";
 import * as path from "path";
 
+const OPENAPI_PUBLIC_KEY = process.env.GENERATE_OPENAPI === 'true' && process.env.JWT_PUBLIC_KEY
+    ? Buffer.from(process.env.JWT_PUBLIC_KEY, 'utf8')
+    : null;
+
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, "jwt") {
@@ -14,13 +18,12 @@ export class JwtStrategy extends PassportStrategy(Strategy, "jwt") {
         private readonly configService: ConfigService,
         private readonly jwtKeyService: JwtKeyService,
         private readonly authService: AuthService
-        ) {
+    ) {
         // console.log(fs.readFileSync(path.join(process.cwd(), "./jwtRS256.key")).toString())
         super({
             jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
-            // secretOrKey: configService.get<string>('jwtSecret'),
-            secretOrKey: fs.readFileSync(path.join(process.cwd(), "./jwtRS256.key")),
+            secretOrKey: OPENAPI_PUBLIC_KEY ?? fs.readFileSync(path.join(process.cwd(), "./jwtRS256.key")),
             algorithms: ["RS256"]
         })
     }

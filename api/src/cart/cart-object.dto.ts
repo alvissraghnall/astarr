@@ -17,10 +17,12 @@ export class CartObjectRequestDTO {
 }
 
 export class CartObjectDTO {
-    
+
+    @ApiProperty({ description: 'Product details', type: ProductDTO })
     @Expose()
     product: ProductDTO;
 
+    @ApiProperty({ description: 'Quantity in cart', type: Number })
     @Expose()
     quantity: number;
 

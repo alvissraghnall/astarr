@@ -12,6 +12,7 @@ import { UserDocument, User } from 'src/user/user.schema';
 import { CartObjectRequestDTO } from './cart-object.dto';
 import { ClassTransformInterceptor } from '@/common/interceptor/class-transform.interceptor';
 import { ProductDTO } from '@product/product.dto';
+import { ApiOkResponse } from '@nestjs/swagger';
 
 
 @Controller('cart')
@@ -25,6 +26,7 @@ export class CartController {
     @Post("")
     @HttpCode(HttpStatus.CREATED)
     @UseInterceptors(new ClassTransformInterceptor(CartDTO))
+    @ApiOkResponse({ type: CartDTO })
     async createCart (
         @Body() cartDTO: CartDTO,
         @CurrentUser() user: UserDocument
@@ -52,6 +54,7 @@ export class CartController {
     @Get("/user")
     @UseInterceptors(new ClassTransformInterceptor(CartDTO))
     @HttpCode(HttpStatus.OK)
+    @ApiOkResponse({ type: CartDTO })
     async getCartForUser (@CurrentUser() user : UserDocument) {
         console.log("f:: \n", user._id.toString());
         return this.cartService.getCartForUser(user._id.toString());
@@ -69,6 +72,7 @@ export class CartController {
 
     @Put('/:cartId')
     @UseInterceptors(new ClassTransformInterceptor(CartDTO))
+    @ApiOkResponse({ type: CartDTO })
     async updateCart (@Param("cartId") cartId: string, @Body() cartDTO: Partial<CartDTO>, @CurrentUser() user : UserDocument ) {
         const cart = await this.cartService.get(cartId, true);
 
@@ -94,6 +98,7 @@ export class CartController {
     @Post("/add-item")
     @HttpCode(HttpStatus.OK)
     @UseInterceptors(new ClassTransformInterceptor(CartDTO))
+    @ApiOkResponse({ type: CartDTO })
     async addProductToCart (
         @Body() productDTO: CartObjectRequestDTO,
         @CurrentUser() user: UserDocument
