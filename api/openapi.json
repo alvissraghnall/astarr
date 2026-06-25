@@ -53,7 +53,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserDTO"
+                  "$ref": "#/components/schemas/UserWithoutPassword"
                 }
               }
             }
@@ -954,6 +954,56 @@
         ]
       },
       "UserDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "User ID"
+          },
+          "username": {
+            "type": "string",
+            "description": "Username",
+            "minLength": 3
+          },
+          "email": {
+            "type": "string",
+            "description": "User email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Password",
+            "minLength": 8
+          },
+          "role": {
+            "type": "string",
+            "description": "User role",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Creation date"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last update date"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "email",
+          "password",
+          "role",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UserWithoutPassword": {
         "type": "object",
         "properties": {
           "id": {

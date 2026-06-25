@@ -55,10 +55,38 @@ export class AuthController {
     @Public()
     @UseInterceptors(UserInterceptor)
     @Post("create")
-    @ApiOkResponse({ type: UserDTO })
-    async create (@Body() createUser: UserDTO) {
-        
-        return this.authService.register(createUser);
+    @ApiOkResponse({ type: UserWithoutPassword })
+    async create (
+        @Body() createUser: UserDTO,
+        @Request() req,
+    ) {
+        const newUser = await this.authService.register(createUser);
+
+        const tokenObj = await this.authService.generateToken(
+            newUser.id ?? newUser._id,
+            newUser.username,
+            {
+                algorithm: "RS256",
+                privateKey: await this.jwtKeyService.getPrivKey(),
+                expiresIn: "10d"
+            }
+        );
+
+        try {
+            const res = req.res;
+            const cookieOptions = {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'lax',
+                path: '/',
+                maxAge: 10 * 24 * 60 * 60 * 1000
+            } as any;
+            res.cookie('auth_token', tokenObj.access_token, cookieOptions);
+        } catch (e) {
+            console.warn('Failed to set cookie for registration', e);
+        }
+
+        return newUser;
     }
 
     @Get("whoami")

@@ -6,20 +6,23 @@ import { Provider } from "react-redux";
 import store from "./redux/store";
 import "./styles/tailwind.css";
 import { ToastContainer } from 'react-toastify';
-  import 'react-toastify/dist/ReactToastify.css';
+import 'react-toastify/dist/ReactToastify.css';
+import { AuthProvider } from './providers/auth.provider';
 
 ReactDOM.render(
   <React.StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <ToastContainer
-          position='top-right'
-          autoClose={3660}
-          closeOnClick
-          pauseOnHover
-          theme='dark'
-        />
-        <App />
+        <AuthProvider>
+          <ToastContainer
+            position='top-right'
+            autoClose={3660}
+            closeOnClick
+            pauseOnHover
+            theme='dark'
+          />
+          <App />
+        </AuthProvider>
       </BrowserRouter>
     </Provider>
   </React.StrictMode>,

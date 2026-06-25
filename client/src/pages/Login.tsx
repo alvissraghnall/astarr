@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiMail, FiLock, FiEye, FiEyeOff } from 'react-icons/fi';
 import { api } from '../api/client';
@@ -12,8 +12,11 @@ const Login = () => {
         username: '',
         password: '',
     });
+    const mounted = useRef(true);
     const navigate = useNavigate();
     const auth = useAuth();
+
+    useEffect(() => () => { mounted.current = false; }, []);
 
     const handleSubmit = async (ev: FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
@@ -31,16 +34,19 @@ const Login = () => {
             });
 
             const userData = await auth?.whoami();
+            if (!mounted.current) return;
             if (userData && auth) {
                 auth.login(userData);
             }
+            if (!mounted.current) return;
             toast.success('Welcome back!');
             navigate('/');
         } catch (error) {
+            if (!mounted.current) return;
             console.error(error);
             toast.error('Invalid username or password');
         } finally {
-            setLoading(false);
+            if (mounted.current) setLoading(false);
         }
     };
 

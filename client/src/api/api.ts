@@ -46,6 +46,35 @@ export interface UserDTO {
   updatedAt: string;
 }
 
+export interface UserWithoutPassword {
+  /** User ID */
+  id: string;
+  /**
+   * Username
+   * @minLength 3
+   */
+  username: string;
+  /** User email */
+  email: string;
+  /**
+   * Password
+   * @minLength 8
+   */
+  password: string;
+  /** User role */
+  role: "user" | "admin";
+  /**
+   * Creation date
+   * @format date-time
+   */
+  createdAt: string;
+  /**
+   * Last update date
+   * @format date-time
+   */
+  updatedAt: string;
+}
+
 export interface ProductDTO {
   /** Product ID */
   id: string;
@@ -378,7 +407,7 @@ export class Api<
      * @request POST:/api/v1/auth/create
      */
     authControllerCreate: (data: UserDTO, params: RequestParams = {}) =>
-      this.request<UserDTO, any>({
+      this.request<UserWithoutPassword, any>({
         path: `/api/v1/auth/create`,
         method: "POST",
         body: data,

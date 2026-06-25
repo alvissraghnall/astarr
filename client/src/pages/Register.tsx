@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiUser, FiMail, FiLock } from 'react-icons/fi';
 import { api } from '../api/client';
@@ -13,8 +13,11 @@ const Register = () => {
         confirmPassword: '',
     });
     const [loading, setLoading] = useState(false);
+    const mounted = useRef(true);
     const navigate = useNavigate();
     const auth = useAuth();
+
+    useEffect(() => () => { mounted.current = false; }, []);
 
     const handleSubmit = async (ev: FormEvent<HTMLFormElement>) => {
         ev.preventDefault();
@@ -42,14 +45,16 @@ const Register = () => {
                 password: formData.password,
             } as any);
 
+            if (!mounted.current) return;
             toast.success('Account created successfully!');
             auth?.login(newUser);
             navigate('/');
         } catch (error: any) {
+            if (!mounted.current) return;
             console.error(error);
             toast.error(error?.response?.data?.message || 'Registration failed');
         } finally {
-            setLoading(false);
+            if (mounted.current) setLoading(false);
         }
     };
 
